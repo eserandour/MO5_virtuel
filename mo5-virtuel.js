@@ -1,8 +1,8 @@
 /* MO5 virtuel — interface (écran, clavier, son, cassettes, cartouches, fichiers)
-   Version 2026.12.07a */
+   Version 2026.12.07b */
 (function () {
   'use strict';
-  var VERSION = '2026.12.07a';
+  var VERSION = '2026.12.07b';
   var $ = function (id) { return document.getElementById(id); };
   function b64(s) { var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   var T = MO5.KEYS;
@@ -274,9 +274,32 @@
     machine.setJoy(0, e0.dir, e0.a);
     machine.setJoy(1, e1.dir, e1.a);
   }
+  /* Touches mortes du PC (^ et ¨ du clavier français, ` ´ ~ d'autres claviers) : le navigateur annonce « Dead »,
+     puis la lettre, composée ou non selon le système. On retient l'accent et on le pose sur la lettre suivante. */
+  var morte = null;
+  function accentMort(e) {
+    var s = e.shiftKey, ag = e.getModifierState && e.getModifierState('AltGraph');
+    switch (e.code) {
+      case 'BracketLeft': return s ? '̈' : '̂';   // AZERTY : ^ et ¨
+      case 'Digit7': return ag ? '̀' : null;           // AZERTY : AltGr + 7 = `
+      case 'Quote': return s ? '̈' : '́';         // QWERTY international : ´ et ¨
+      case 'Backquote': return s ? null : '̀';         // `
+      case 'Digit6': return s ? '̂' : null;            // ^
+      default: return null;
+    }
+  }
+  var ESPACANT = { '̂': '^', '̈': '"', '̀': '`', '́': "'" };
+  function composer(ch) { // lettre tapée après une touche morte
+    var m = morte; morte = null;
+    if (!m || ch.length !== 1) return ch;
+    if (ch === ' ') return ESPACANT[m];
+    var c = (ch + m).normalize('NFC');
+    return c.length === 1 ? c : ch;
+  }
   canvas.addEventListener('keydown', function (e) {
     if (!allume) return;
     if (joyTouche(e, true)) return;
+    if (e.key === 'Dead') { morte = accentMort(e); e.preventDefault(); return; }
     if (e.repeat) { if (!e.ctrlKey || e.key.toUpperCase() !== 'V') e.preventDefault(); return; } // la touche reste enfoncée
     var touches = null, suite = null, altgr = e.getModifierState && e.getModifierState('AltGraph');
     if (e.key === 'Home' && e.shiftKey) touches = [T.RAZ];
@@ -288,12 +311,14 @@
       if (l >= 'A' && l <= 'Z') touches = [T.CNT, T[l]];
     } else if (e.key === 'CapsLock') { suite = [[T.SHIFT, T[' ']]]; }
     else if (e.key.length === 1 && !e.metaKey) {
-      var ch = e.key, d = ch.normalize ? ch.normalize('NFD')[0] : ch;
+      var ch = composer(e.key);
       if (/^[a-z]$/i.test(ch)) {
-        var u = d.toUpperCase();                                  // la casse suit le MO5 ; Maj donne la majuscule
+        var u = ch.toUpperCase();                                 // la casse suit le MO5 ; Maj donne la majuscule
         touches = e.shiftKey ? [T.SHIFT, T[u]] : [T[u]];
+      } else if (ch.charCodeAt(0) > 0x7F) {                       // lettre accentuée : ACC, l'accent, la lettre
+        e.preventDefault(); machine.typeUnicode(ch, false); return; // (en passant au besoin en minuscules)
       } else {
-        var k = machine.strokes(ch, { min: true }); // lettre accentuée : la casse suit le MO5
+        var k = machine.strokes(ch, { min: true });
         if (k.length === 1) touches = k[0]; else if (k.length) suite = k;
       }
     }

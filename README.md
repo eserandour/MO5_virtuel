@@ -1,4 +1,4 @@
-# MO5 virtuel — version 2026.12.07a
+# MO5 virtuel — version 2026.12.07b
 
 Un Thomson MO5 dans le navigateur, écrit en JavaScript, sans bibliothèque ni serveur : on ouvre
 `index.html` (en ligne ou directement depuis le disque) et on allume la machine.
@@ -50,6 +50,7 @@ Un Thomson MO5 dans le navigateur, écrit en JavaScript, sans bibliothèque ni s
 | F1 (tenue) + lettre | BASIC + lettre : le mot-clé gravé sur la touche |
 | F2 | ACC |
 | Ctrl + V | tape le presse-papiers sur le MO5 |
+| ^ et ¨ (touches mortes du PC) | posés sur la lettre suivante : ê, ë, ï, ô… |
 
 Une touche du PC tient la touche du MO5 enfoncée tant qu'elle l'est : le moniteur la répète lui-même, et
 les jeux qui lisent le clavier voient les touches tenues.
@@ -115,7 +116,7 @@ Pour fabriquer `rom-mo5.js` :
 
 ## Mise en ligne et cache du navigateur
 
-Les scripts sont appelés avec le numéro de version dans leur adresse (`mo5.js?v=2026.12.07a`) : à chaque
+Les scripts sont appelés avec le numéro de version dans leur adresse (`mo5.js?v=2026.12.07b`) : à chaque
 nouvelle version, le navigateur les recharge au lieu de garder les anciens. Quand on change de version,
 il faut donc changer ce numéro **partout à la fois** : dans `mo5-virtuel.js` (`VERSION`), dans les quatre
 balises `<script>` de `index.html` et dans le titre de ce fichier. Par exemple :
